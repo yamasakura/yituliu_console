@@ -1,0 +1,18 @@
+/* 全局链接样式 */
+.router-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* 页面容器 */
+.page-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* 响应式 */
+@media screen and (max-width: 700px) {
+  .page-container {
+    padding: 12px;
+  }
+}

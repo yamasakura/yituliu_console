@@ -1,0 +1,65 @@
+.pack-edit{
+   .pack-form-label{
+     font-size: 16px;
+     width: 108px;
+     font-weight: bolder;
+   }
+}
+
+
+.item-collect-bg-color-5{
+  background: #ffae0050;
+}
+
+.item-collect-bg-color-4{
+  background: #e1008850;
+}
+
+.item-collect-bg-color-3{
+  background: #00a6ff50;
+}
+
+.item-collect-bg-color-2{
+  background: #43df0750;
+}
+
+.item-collect-bg-color-1{
+  background: #cdcdcd50;
+  font-size: 8px;
+}
+
+
+
+.pack-edit-dialog{
+
+  .pack-edit-from{
+    width: 100%;
+    border-collapse: collapse;
+
+  }
+
+  tr{
+    padding: 12px 0;
+    border-bottom: 1px #dcdcdc solid;
+  }
+
+  td{
+    padding:8px;
+    //border: 1px black solid;
+  }
+
+  .pack-edit-from-label{
+    font-size: 16px;
+    width: 100px;
+  }
+
+  .pack-edit-from-width-120{
+  
+    width: 120px;
+  }
+
+  .pack-edit-from-width-160{
+
+    width: 160px;
+  }
+}

@@ -1,0 +1,941 @@
+{
+  "SideStory": {
+    "actTagArea": [
+      {
+        "tagText": "来源：明日方舟一图流 ark.yituliu.cn 转载需保留本提示",
+        "tagRank": "5"
+      },
+      {
+        "tagText": "模组数据块属不可再生资源，图中数值以红票计价",
+        "tagRank": "4"
+      }
+    ],
+    "actPPRBase": 2.5,
+    "actPPRStair": 0.5,
+    "actName": "输入活动名称",
+    "endTime": 1709049600000,
+    "actStore": [
+      {
+        "itemId": "30084",
+        "itemName": "三水锰矿",
+        "itemValue": 74.103163,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10002
+      },
+      {
+        "itemId": "31054",
+        "itemName": "切削原液",
+        "itemValue": 74.028142,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10003
+      },
+      {
+        "itemId": "30104",
+        "itemName": "RMA70-24",
+        "itemValue": 91.315761,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10004
+      },
+      {
+        "itemId": "30094",
+        "itemName": "五水研磨石",
+        "itemValue": 88.229816,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10005
+      },
+      {
+        "itemId": "30054",
+        "itemName": "酮阵列",
+        "itemValue": 95.72462,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10006
+      },
+      {
+        "itemId": "31084",
+        "itemName": "环烃预制体",
+        "itemValue": 96.936702,
+        "itemArea": "1",
+        "itemPrice": "45",
+        "itemQuantity": 1,
+        "index": 10007
+      },
+      {
+        "itemId": "31074",
+        "itemName": "固化纤维板",
+        "itemValue": 88.090101,
+        "itemArea": "1",
+        "itemPrice": "40",
+        "itemQuantity": 1,
+        "index": 10008
+      },
+      {
+        "itemId": "30024",
+        "itemName": "糖聚块",
+        "itemValue": 86.873567,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10009
+      },
+      {
+        "itemId": "31024",
+        "itemName": "炽合金块",
+        "itemValue": 86.766121,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10010
+      },
+      {
+        "itemId": "31044",
+        "itemName": "精炼溶剂",
+        "itemValue": 79.168861,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10011
+      },
+      {
+        "itemId": "31064",
+        "itemName": "转质盐聚块",
+        "itemValue": 76.539156,
+        "itemArea": "1",
+        "itemPrice": "30",
+        "itemQuantity": 1,
+        "index": 10012
+      },
+      {
+        "itemId": "31014",
+        "itemName": "聚合凝胶",
+        "itemValue": 75.753745,
+        "itemArea": "1",
+        "itemPrice": "30",
+        "itemQuantity": 1,
+        "index": 10013
+      },
+      {
+        "itemId": "30034",
+        "itemName": "聚酸酯块",
+        "itemValue": 67.682641,
+        "itemArea": "1",
+        "itemPrice": "35",
+        "itemQuantity": 1,
+        "index": 10014
+      },
+      {
+        "itemId": "30014",
+        "itemName": "提纯源岩",
+        "itemValue": 61.880016,
+        "itemArea": "1",
+        "itemPrice": "25",
+        "itemQuantity": 1,
+        "index": 10015
+      },
+      {
+        "itemId": "30074",
+        "itemName": "白马醇",
+        "itemValue": 52.298225,
+        "itemArea": "1",
+        "itemPrice": "30",
+        "itemQuantity": 1,
+        "index": 10016
+      },
+      {
+        "itemId": "30044",
+        "itemName": "异铁块",
+        "itemValue": 105.17998,
+        "itemArea": "1",
+        "itemPrice": "40",
+        "itemQuantity": 1,
+        "index": 10017
+      },
+      {
+        "itemId": "31034",
+        "itemName": "晶体电路",
+        "itemValue": 86.965292,
+        "itemArea": "1",
+        "itemPrice": "40",
+        "itemQuantity": 1,
+        "index": 10018
+      },
+      {
+        "itemId": "30064",
+        "itemName": "改量装置",
+        "itemValue": 95.247916,
+        "itemArea": "1",
+        "itemPrice": "50",
+        "itemQuantity": 1,
+        "index": 10019
+      },
+      {
+        "itemId": "mod_unlock_token",
+        "itemName": "模组数据块",
+        "itemArea": 1,
+        "itemPrice": 75,
+        "itemQuantity": 1,
+        "index": 10020
+      },
+      {
+        "itemId": "30115",
+        "itemName": "聚合剂",
+        "itemValue": 248.015322,
+        "itemArea": "1",
+        "itemPrice": "100",
+        "itemQuantity": 1,
+        "index": 10021
+      },
+      {
+        "itemId": "30145",
+        "itemName": "晶体电子单元",
+        "itemValue": 310.467402,
+        "itemArea": "1",
+        "itemPrice": "100",
+        "itemQuantity": 1,
+        "index": 10022
+      },
+      {
+        "itemId": "30155",
+        "itemName": "烧结核凝晶",
+        "itemValue": 294.132916,
+        "itemArea": "1",
+        "itemPrice": "100",
+        "itemQuantity": 1,
+        "index": 10023
+      },
+      {
+        "itemId": "30135",
+        "itemName": "D32钢",
+        "itemValue": 238.879239,
+        "itemArea": "1",
+        "itemPrice": "100",
+        "itemQuantity": 1,
+        "index": 10024
+      },
+      {
+        "itemId": "30125",
+        "itemName": "双极纳米片",
+        "itemValue": 185.075014,
+        "itemArea": "1",
+        "itemPrice": "100",
+        "itemQuantity": 1,
+        "index": 10025
+      },
+      {
+        "itemId": "2002",
+        "itemName": "初级作战记录",
+        "itemArea": 2,
+        "itemPrice": 1,
+        "itemQuantity": 2,
+        "index": 10026
+      },
+      {
+        "itemId": "3302",
+        "itemName": "技巧概要·卷2",
+        "itemArea": 2,
+        "itemPrice": 2,
+        "itemQuantity": 1,
+        "index": 10027
+      },
+      {
+        "itemId": "2003",
+        "itemName": "中级作战记录",
+        "itemArea": 2,
+        "itemPrice": 3,
+        "itemQuantity": 2,
+        "index": 10028
+      },
+      {
+        "itemId": "3303",
+        "itemName": "技巧概要·卷3",
+        "itemArea": 2,
+        "itemPrice": 4,
+        "itemQuantity": 1,
+        "index": 10029
+      },
+      {
+        "itemId": "2004",
+        "itemName": "高级作战记录",
+        "itemArea": 2,
+        "itemPrice": 5,
+        "itemQuantity": 2,
+        "index": 10030
+      },
+      {
+        "itemId": "4001",
+        "itemName": "龙门币",
+        "itemArea": 2,
+        "itemPrice": 7,
+        "itemQuantity": 5000,
+        "index": 10031
+      },
+      {
+        "itemId": "30033",
+        "itemName": "聚酸酯组",
+        "itemArea": 2,
+        "itemPrice": 8,
+        "itemQuantity": 1,
+        "index": 10032
+      },
+      {
+        "itemId": "31023",
+        "itemName": "炽合金",
+        "itemArea": 2,
+        "itemPrice": 10,
+        "itemQuantity": 1,
+        "index": 10034
+      },
+      {
+        "itemId": "30053",
+        "itemName": "酮凝集组",
+        "itemValue": 26.732456,
+        "itemArea": "2",
+        "itemPrice": "10",
+        "itemQuantity": 1,
+        "index": 10035
+      },
+      {
+        "itemId": "31033",
+        "itemName": "晶体元件",
+        "itemValue": 18.526457,
+        "itemArea": "2",
+        "itemPrice": "10",
+        "itemQuantity": 1,
+        "index": 10036
+      },
+      {
+        "itemId": "30063",
+        "itemName": "全新装置",
+        "itemValue": 35.842646,
+        "itemArea": "2",
+        "itemPrice": "15",
+        "itemQuantity": 1,
+        "index": 10037
+      },
+      {
+        "itemId": "31083",
+        "itemName": "环烃聚质",
+        "itemValue": 36.515007,
+        "itemArea": "2",
+        "itemPrice": "15",
+        "itemQuantity": 1,
+        "index": 10038
+      },
+      {
+        "itemId": "30103",
+        "itemName": "RMA70-12",
+        "itemValue": 35.561768,
+        "itemArea": "2",
+        "itemPrice": "15",
+        "itemQuantity": 1,
+        "index": 10039
+      },
+      {
+        "itemId": "31073",
+        "itemName": "褐素纤维",
+        "itemValue": 32.510657,
+        "itemArea": "2",
+        "itemPrice": "12",
+        "itemQuantity": 1,
+        "index": 10040
+      },
+      {
+        "itemId": "31063",
+        "itemName": "转质盐组",
+        "itemValue": 31.748024,
+        "itemArea": "2",
+        "itemPrice": "12",
+        "itemQuantity": 1,
+        "index": 10041
+      },
+
+      {
+        "itemId": "31043",
+        "itemName": "半自然溶剂",
+        "itemValue": 29.854676,
+        "itemArea": "2",
+        "itemPrice": "12",
+        "itemQuantity": 1,
+        "index": 10043
+      },
+      {
+        "itemId": "30043",
+        "itemName": "异铁组",
+        "itemValue": 25.8404,
+        "itemArea": "2",
+        "itemPrice": "10",
+        "itemQuantity": 1,
+        "index": 10044
+      },
+      {
+        "itemId": "31053",
+        "itemName": "化合切削液",
+        "itemValue": 23.777545,
+        "itemArea": "2",
+        "itemPrice": "12",
+        "itemQuantity": 1,
+        "index": 10045
+      },
+      {
+        "itemId": "30023",
+        "itemName": "糖组",
+        "itemValue": 18.773442,
+        "itemArea": "2",
+        "itemPrice": "8",
+        "itemQuantity": 1,
+        "index": 10046
+      },
+      {
+        "itemId": "30013",
+        "itemName": "固源岩组",
+        "itemValue": 16.42925,
+        "itemArea": "2",
+        "itemPrice": "7",
+        "itemQuantity": 1,
+        "index": 10047
+      },
+      {
+        "itemId": "30073",
+        "itemName": "扭转醇",
+        "itemValue": 1.8,
+        "itemArea": "2",
+        "itemPrice": "10",
+        "itemQuantity": 1,
+        "index": 10048
+      },
+      {
+        "itemId": "31013",
+        "itemName": "凝胶",
+        "itemArea": 2,
+        "itemPrice": 12,
+        "itemQuantity": 1,
+        "index": 10049
+      },
+      {
+        "itemId": "30012",
+        "itemName": "固源岩",
+        "itemArea": 3,
+        "itemPrice": 2,
+        "itemQuantity": 1,
+        "index": 10051
+      },
+      {
+        "itemId": "30052",
+        "itemName": "酮凝集",
+        "itemArea": 3,
+        "itemPrice": 3,
+        "itemQuantity": 1,
+        "index": 10052
+      },
+      {
+        "itemId": "30042",
+        "itemName": "异铁",
+        "itemArea": 3,
+        "itemPrice": 3,
+        "itemQuantity": 1,
+        "index": 10053
+      },
+      {
+        "itemId": "30022",
+        "itemName": "糖",
+        "itemArea": 3,
+        "itemPrice": 3,
+        "itemQuantity": 1,
+        "index": 10054
+      },
+      {
+        "itemId": "30032",
+        "itemName": "聚酸酯",
+        "itemArea": 3,
+        "itemPrice": 3,
+        "itemQuantity": 1,
+        "index": 10055
+      },
+      {
+        "itemId": "30062",
+        "itemName": "装置",
+        "itemArea": 3,
+        "itemPrice": 4,
+        "itemQuantity": 1,
+        "index": 10056
+      },
+      {
+        "itemId": "3211",
+        "itemName": "先锋芯片",
+        "itemArea": 3,
+        "itemPrice": 6,
+        "itemQuantity": 1,
+        "index": 10057
+      },
+      {
+        "itemId": "4001",
+        "itemName": "龙门币",
+        "itemArea": 4,
+        "itemPrice": 1,
+        "itemQuantity": 20,
+        "index": 10068
+      },
+      {
+        "itemId": "30073",
+        "itemName": "扭转醇",
+        "itemArea": 4,
+        "itemPrice": 25,
+        "itemQuantity": 1,
+        "index": 10069
+      },{
+        "itemId": "30093",
+        "itemName": "研磨石",
+        "itemArea": 4,
+        "itemPrice": 35,
+        "itemQuantity": 1,
+        "index": 10070
+      },{
+        "itemId": "30083",
+        "itemName": "轻锰矿",
+        "itemArea": 4,
+        "itemPrice": 30,
+        "itemQuantity": 1,
+        "index": 10071
+      }
+
+    ]
+  },
+  "ContingencyContract": {
+    "actTagArea": [
+      {
+        "tagText": "来源：明日方舟一图流 yituliu.site 转载需保留本提示",
+        "tagRank": "5"
+      },
+      {
+        "tagText": "模组数据块属不可再生资源，图中数值以红票计价",
+        "tagRank": "4"
+      }
+    ],
+    "actPPRBase": 1,
+    "actPPRStair": 0.25,
+    "actName": "危机合约#4",
+    "endTime": 1740326400000,
+    "actStore": [
+      {
+        "itemId": "30074",
+        "itemName": "白马醇",
+        "itemArea": 1,
+        "itemPrice": 55,
+        "itemQuantity": 1,
+        "index": 10002
+      },
+      {
+        "itemId": "30104",
+        "itemName": "RMA70-24",
+        "itemArea": 1,
+        "itemPrice": 70,
+        "itemQuantity": 1,
+        "index": 10003
+      },
+      {
+        "itemId": "mod_unlock_token",
+        "itemName": "模组数据块",
+        "itemArea": 1,
+        "itemPrice": 120,
+        "itemQuantity": 1,
+        "index": 10004
+      },
+      {
+        "itemId": "31044",
+        "itemName": "精炼溶剂",
+        "itemArea": 1,
+        "itemPrice": 65,
+        "itemQuantity": 1,
+        "index": 10005
+      },
+      {
+        "itemId": "30125",
+        "itemName": "双极纳米片",
+        "itemArea": 1,
+        "itemPrice": 200,
+        "itemQuantity": 1,
+        "index": 10006
+      },
+      {
+        "itemId": "31034",
+        "itemName": "晶体电路",
+        "itemArea": 1,
+        "itemPrice": 80,
+        "itemQuantity": 1,
+        "index": 10007
+      },
+      {
+        "itemId": "30064",
+        "itemName": "改量装置",
+        "itemArea": 1,
+        "itemPrice": 100,
+        "itemQuantity": 1,
+        "index": 10008
+      },
+      {
+        "itemId": "30093",
+        "itemName": "研磨石",
+        "itemArea": 2,
+        "itemPrice": 20,
+        "itemQuantity": 1,
+        "index": 10009
+      },
+      {
+        "itemId": "30053",
+        "itemName": "酮凝集组",
+        "itemArea": 2,
+        "itemPrice": 20,
+        "itemQuantity": 1,
+        "index": 10010
+      },
+      {
+        "itemId": "30043",
+        "itemName": "异铁组",
+        "itemArea": 2,
+        "itemPrice": 20,
+        "itemQuantity": 1,
+        "index": 10011
+      },
+      {
+        "itemId": "4001",
+        "itemName": "龙门币",
+        "itemArea": 2,
+        "itemPrice": 17,
+        "itemQuantity": 6000,
+        "index": 10012
+      },
+      {
+        "itemId": "30013",
+        "itemName": "固源岩组",
+        "itemArea": 2,
+        "itemPrice": 15,
+        "itemQuantity": 1,
+        "index": 10013
+      },
+      {
+        "itemId": "31053",
+        "itemName": "化合切削液",
+        "itemArea": 2,
+        "itemPrice": 20,
+        "itemQuantity": 1,
+        "index": 10014
+      },
+      {
+        "itemId": "2003",
+        "itemName": "中级作战记录",
+        "itemArea": 2,
+        "itemPrice": 17,
+        "itemQuantity": 6,
+        "index": 10015
+      },
+      {
+        "itemId": "30062",
+        "itemName": "装置",
+        "itemArea": 3,
+        "itemPrice": 12,
+        "itemQuantity": 1,
+        "index": 10016
+      },
+      {
+        "itemId": "30022",
+        "itemName": "糖",
+        "itemArea": 3,
+        "itemPrice": 8,
+        "itemQuantity": 1,
+        "index": 10017
+      },
+      {
+        "itemId": "30012",
+        "itemName": "固源岩",
+        "itemArea": 3,
+        "itemPrice": 5,
+        "itemQuantity": 1,
+        "index": 10018
+      },
+      {
+        "itemId": "30032",
+        "itemName": "聚酸酯",
+        "itemArea": 3,
+        "itemPrice": 8,
+        "itemQuantity": 1,
+        "index": 10019
+      },
+      {
+        "itemId": "30052",
+        "itemName": "酮凝集",
+        "itemArea": 3,
+        "itemPrice": 10,
+        "itemQuantity": 1,
+        "index": 10020
+      },
+      {
+        "itemId": "30042",
+        "itemName": "异铁",
+        "itemArea": 3,
+        "itemPrice": 10,
+        "itemQuantity": 1,
+        "index": 10021
+      },
+      {
+        "itemId": "4001",
+        "itemName": "龙门币",
+        "itemArea": 3,
+        "itemPrice": 1,
+        "itemQuantity": 70,
+        "index": 10022
+      },
+      {
+        "itemId": "30093",
+        "itemName": "研磨石",
+        "itemArea": 4,
+        "itemPrice": 60,
+        "itemQuantity": 1,
+        "index": 10023
+      },
+      {
+        "itemId": "30073",
+        "itemName": "扭转醇",
+        "itemArea": 4,
+        "itemPrice": 45,
+        "itemQuantity": 1,
+        "index": 10024
+      },
+      {
+        "itemId": "30023",
+        "itemName": "糖组",
+        "itemArea": 4,
+        "itemPrice": 45,
+        "itemQuantity": 1,
+        "index": 10025
+      },
+      {
+        "itemId": "30103",
+        "itemName": "RMA70-12",
+        "itemArea": 4,
+        "itemPrice": 75,
+        "itemQuantity": 1,
+        "index": 10026
+      },
+      {
+        "itemId": "30033",
+        "itemName": "聚酸酯组",
+        "itemArea": 4,
+        "itemPrice": 45,
+        "itemQuantity": 1,
+        "index": 10027
+      },
+      {
+        "itemId": "30063",
+        "itemName": "全新装置",
+        "itemArea": 4,
+        "itemPrice": 75,
+        "itemQuantity": 1,
+        "index": 10028
+      },
+      {
+        "itemId": "30053",
+        "itemName": "酮凝集组",
+        "itemArea": 4,
+        "itemPrice": 60,
+        "itemQuantity": 1,
+        "index": 10029
+      },
+      {
+        "itemId": "30043",
+        "itemName": "异铁组",
+        "itemArea": 4,
+        "itemPrice": 60,
+        "itemQuantity": 1,
+        "index": 10030
+      },
+      {
+        "itemId": "30083",
+        "itemName": "轻锰矿",
+        "itemArea": 4,
+        "itemPrice": 60,
+        "itemQuantity": 1,
+        "index": 10031
+      },
+      {
+        "itemId": "30013",
+        "itemName": "固源岩组",
+        "itemArea": 4,
+        "itemPrice": 45,
+        "itemQuantity": 1,
+        "index": 10032
+      }
+    ]
+  },
+  "SideStoryMini": {
+    "endTime": 1740326400000,
+    "actTagArea": [
+      {
+        "tagText": "模组数据块属不可再生资源，图中数值以红票计价",
+        "tagRank": "4"
+      },
+      {
+        "tagText": "来源：明日方舟一图流 ark.yituliu.cn 转载需保留本提示",
+        "tagRank": "5"
+      }
+    ],
+    "imageLink": null,
+    "actPPRBase": 1.5,
+    "actPPRStair": 0.5,
+    "actName": "输入活动名称",
+    "actStore": [
+      {
+        "itemId": "STORY_REVIEW_COIN",
+        "itemName": "事相碎片",
+        "itemArea": 1,
+        "itemPrice": 10,
+        "itemQuantity": 1,
+        "index": 10002
+      },
+      {
+        "itemId": "32001",
+        "itemName": "芯片助剂",
+        "itemArea": 1,
+        "itemPrice": 65,
+        "itemQuantity": 1,
+        "index": 10003
+      },
+      {
+        "itemId": "3303",
+        "itemName": "技巧概要·卷3",
+        "itemArea": 2,
+        "itemPrice": 6,
+        "itemQuantity": 1,
+        "index": 10004
+      },
+      {
+        "itemId": "mod_unlock_token",
+        "itemName": "模组数据块",
+        "itemArea": 1,
+        "itemPrice": 100,
+        "itemQuantity": 1,
+        "index": 10005
+      },
+      {
+        "itemId": "30145",
+        "itemName": "晶体电子单元",
+        "itemArea": 1,
+        "itemPrice": 200,
+        "itemQuantity": 1,
+        "index": 10006
+      },
+      {
+        "itemId": "31083",
+        "itemName": "环烃聚质",
+        "itemArea": 2,
+        "itemPrice": 25,
+        "itemQuantity": 1,
+        "index": 10007
+      },
+      {
+        "itemId": "30104",
+        "itemName": "RMA70-24",
+        "itemArea": 1,
+        "itemPrice": 65,
+        "itemQuantity": 1,
+        "index": 10008
+      },
+      {
+        "itemId": "4001",
+        "itemName": "龙门币",
+        "itemArea": 2,
+        "itemPrice": 5,
+        "itemQuantity": 2000,
+        "index": 10009
+      },
+      {
+        "itemId": "3302",
+        "itemName": "技巧概要·卷2",
+        "itemArea": 2,
+        "itemPrice": 6,
+        "itemQuantity": 2,
+        "index": 10010
+      },
+      {
+        "itemId": "30023",
+        "itemName": "糖组",
+        "itemArea": 2,
+        "itemPrice": 15,
+        "itemQuantity": 1,
+        "index": 10011
+      },
+      {
+        "itemId": "30052",
+        "itemName": "酮凝集",
+        "itemArea": 2,
+        "itemPrice": 6,
+        "itemQuantity": 1,
+        "index": 10012
+      },
+      {
+        "itemId": "3003",
+        "itemName": "赤金",
+        "itemArea": 2,
+        "itemPrice": 4,
+        "itemQuantity": 4,
+        "index": 10013
+      },
+      {
+        "itemId": "2004",
+        "itemName": "高级作战记录",
+        "itemArea": 2,
+        "itemPrice": 5,
+        "itemQuantity": 1,
+        "index": 10014
+      },
+      {
+        "itemId": "2003",
+        "itemName": "中级作战记录",
+        "itemArea": 2,
+        "itemPrice": 5,
+        "itemQuantity": 2,
+        "index": 10015
+      },
+      {
+        "itemId": "7001",
+        "itemName": "招聘许可",
+        "itemArea": 2,
+        "itemPrice": 30,
+        "itemQuantity": 1,
+        "index": 10016
+      },
+      {
+        "itemId": "STORY_REVIEW_COIN",
+        "itemName": "事相碎片",
+        "itemArea": 3,
+        "itemPrice": 50,
+        "itemQuantity": 1,
+        "index": 10017
+      },
+      {
+        "itemId": "30073",
+        "itemName": "扭转醇",
+        "itemArea": 3,
+        "itemPrice": 50,
+        "itemQuantity": 1,
+        "index": 10018
+      },
+      {
+        "itemId": "4001",
+        "itemName": "龙门币",
+        "itemArea": 3,
+        "itemPrice": 1,
+        "itemQuantity": 10,
+        "index": 10019
+      }
+    ]
+  }
+}

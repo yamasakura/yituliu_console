@@ -1,0 +1,91 @@
+/*
+ * Vuetify 兼容层：定义原 Vuetify 主题 CSS 变量（RGB 逗号分隔格式），
+ * 使项目中沿用 rgb(var(--v-theme-*)) 写法的样式在替换为 naive-ui 后继续生效。
+ * 色板采用腾讯云 TDesign 规范。
+ */
+:root {
+  --v-theme-primary: 0, 82, 217;           /* #0052D9 腾讯蓝 */
+  --v-theme-primary-darken-1: 0, 60, 171;  /* #003CAB */
+  --v-theme-secondary: 78, 89, 105;        /* #4E5969 */
+  --v-theme-secondary-darken-1: 66, 76, 89;/* #424C59 */
+  --v-theme-accent: 54, 110, 244;          /* #366EF4 */
+  --v-theme-error: 213, 73, 65;            /* #D54941 */
+  --v-theme-info: 0, 82, 217;              /* #0052D9 */
+  --v-theme-success: 43, 164, 113;         /* #2BA471 */
+  --v-theme-warning: 227, 115, 24;         /* #E37318 */
+  --v-theme-background: 245, 245, 245;     /* #F5F5F5 */
+  --v-theme-surface: 255, 255, 255;        /* #FFFFFF */
+  --v-theme-surface-variant: 243, 243, 243;/* #F3F3F3 */
+  --v-theme-on-primary: 255, 255, 255;     /* #FFFFFF */
+  --v-theme-on-secondary: 255, 255, 255;   /* #FFFFFF */
+  --v-theme-on-surface: 26, 26, 26;        /* #1A1A1A 正文 */
+  --v-theme-on-surface-variant: 94, 94, 94;/* #5E5E5E 次级文字 */
+  --v-theme-border: 229, 230, 235;         /* #E5E6EB */
+}
+
+.highlight {
+  background-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+}
+
+/* 原生表格表头：统一为浅灰底 + 次级文字，与 n-data-table 表头风格一致（腾讯云风格） */
+table th {
+  background-color: #F7F8FA;
+  color: rgb(var(--v-theme-on-surface-variant));
+}
+
+.bg-color-primary {
+  background-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+}
+
+.freeze-table-first-column{
+
+  text-wrap: nowrap;
+
+  td:first-child{
+    background: rgb(var(--v-theme-surface));
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+  th:first-child{
+    background: rgb(var(--v-theme-surface));
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+
+}
+
+
+.table-striped tr:nth-child(even) {
+  background-color: rgb(var(--v-theme-primary),0.1); /* 浅灰色背景，可根据需求修改 */
+
+}
+
+
+@media screen and (max-width: 600px){
+  .v-mobile-table{
+    td{
+      font-size: 10px;
+      padding: 0 8px !important;
+      white-space: nowrap;
+    }
+
+    .v-data-table__th{
+      font-size: 12px;
+      padding: 0 4px !important;
+      white-space: nowrap;
+      text-align: center;
+      justify-content: center;
+    }
+
+    .v-data-table-header__content{
+      //justify-content: center;
+    }
+  }
+
+
+}
