@@ -5,7 +5,16 @@ import request from './request'
 
 const API_NAME = '/admin'
 
+function report(path, params, signal) {
+    return request({url: `${API_NAME}/access-log/${path}`, method: 'get', params, signal})
+}
+
 export default {
+    sites: (signal) => report('sites', undefined, signal),
+    realtime: (params, signal) => report('realtime', params, signal),
+    overview: (params, signal) => report('overview', params, signal),
+    dimension: (params, signal) => report('dimension', params, signal),
+    pages: (params, signal) => report('pages', params, signal),
 
     /**
      * 每个URL总访问次数排名（Top 15 + 其他）
