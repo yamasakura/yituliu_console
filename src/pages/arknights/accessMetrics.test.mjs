@@ -46,6 +46,20 @@ test('only expose visitor totals within one calendar day, including zero traffic
   assert.equal(seriesFor(report, ['2026-01-06 00:00:00', '2026-01-06 16:00:00']).singleDayIps, 0)
 })
 
+test('daily IP averages and peaks count zero days but exclude missing counts and unpublished dates', () => {
+  const series = seriesFor({
+    days: [{day:'2026-01-01', pv:8, ips:3}, {day:'2026-01-02', pv:7, ips:2}, {day:'2026-01-03', pv:5, ips:null}],
+    missingDays: ['2026-01-05'],
+    hours: [{day:'2026-01-01', hour:0, pv:5, ips:2}, {day:'2026-01-01', hour:1, pv:3, ips:null}]
+  }, ['2026-01-01 00:00:00', '2026-01-06 00:00:00'])
+  assert.equal(series.singleDayIps, null)
+  assert.equal(series.ipDays, 3)
+  assert.equal(series.averageIps, 5 / 3)
+  assert.equal(series.peakIps, 3)
+  assert.deepEqual(series.hourly.slice(0, 3).map(row => row.ips), [2, null, 0])
+  assert.equal(series.hourly.at(-1).ips, null)
+})
+
 test('inclusive calendar dates map to half-open report windows and complete previous days', () => {
   const now = '2026-12-20 15:17:00'
   const dates = ['2026-12-14','2026-12-20']

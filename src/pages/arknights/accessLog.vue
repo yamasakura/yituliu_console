@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
     <n-alert v-if="sitesFailed" type="warning">
       域名列表更新失败，保留当前选择。<n-button text @click="loadSites">重试</n-button>
     </n-alert>
-    <small>清空选择可查看全部域名。多选时合并浏览量。历史数据无法跨域名去重时，独立 IP 留空。</small>
+    <small>清空选择查看全站去重后的独立 IP。选择部分域名时，无法去重的时段显示为缺失。</small>
     <small v-if="domainIds.includes(0)">未知域名包含来源不一致或无法识别的访问。</small>
     <n-alert v-if="liveFailed" type="warning">概览更新失败，请稍后刷新。</n-alert>
     <section class="grid live">
@@ -253,14 +253,22 @@ onBeforeUnmount(() => {
         区间概览加载失败。<n-button text @click="load('overview')">重试</n-button>
       </n-alert>
       <n-spin :show="!!busy.overview">
-        <div class="grid stats" :class="{compact: singleDayIps == null}">
+        <div class="grid stats">
           <div><small>区间浏览量</small><b>{{ trend ? num(pv) : '—' }}</b></div>
-          <template v-if="singleDayIps != null">
+          <template v-if="trend?.daily.length === 1">
             <div><small>独立 IP</small><b>{{ num(singleDayIps) }}</b></div>
             <div><small>每 IP 浏览量</small><b>{{ singleDayIps ? (pv / singleDayIps).toFixed(2) : '—' }}</b></div>
           </template>
+          <template v-else>
+            <div><small>日均独立 IP</small><b>{{ trend?.averageIps == null ? '—' : trend.averageIps.toLocaleString('zh-CN', {maximumFractionDigits: 1}) }}</b></div>
+            <div><small>单日独立 IP 峰值</small><b>{{ num(trend?.peakIps) }}</b></div>
+          </template>
           <div><small>覆盖天数</small><b>{{ num(covered) }}</b></div>
         </div>
+        <p v-if="trend && covered && trend.daily.length > 1">
+          独立 IP 按天去重，日均和峰值取自有独立 IP 数据的 {{ trend.ipDays }} 天。<span v-if="trend.daily.some(d => d.day === today && d.ips != null)">今天仅统计到最近一次快照。</span>
+        </p>
+        <p v-if="trend && trend.ipDays < covered">部分日期缺少独立 IP 数据，已保留浏览量。可清空域名选择或查看单个域名。</p>
       </n-spin>
       <n-tabs :value="tab" @update:value="selectTab" type="line" animated>
         <n-tab-pane v-for="(name, key) in sections" :key="key" :name="key" :tab="name" />
@@ -352,7 +360,6 @@ strong { font-size: clamp(20px, 2.3vw, 30px); margin: 4px 0; }
 b { font-size: 21px; }
 .filters { justify-content: flex-start; margin-bottom: 12px; gap: 7px; }
 .stats { padding: 14px 18px; background: #f5f8fe; border-radius: 6px; }
-.stats.compact { grid-template-columns: 1fr 1fr; }
 .bar i { background: #2468da; height: 100%; display: block; }
 .breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 44px; }
 .bars { max-height: 355px; overflow-y: auto; }

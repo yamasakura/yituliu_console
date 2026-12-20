@@ -42,7 +42,7 @@ export function previousRange([start, end]) {
 export function seriesFor(report, [start, end]) {
   const missing = new Set(report.missingDays || [])
   const days = new Map(report.days.map(d => [d.day, d]))
-  const hours = new Map(report.hours.map(h => [h.day + '-' + h.hour, h.pv]))
+  const hours = new Map(report.hours.map(h => [h.day + '-' + h.hour, h]))
   const daily = [], hourly = []
   const heat = Array.from({length: 7}, () => Array.from({length: 24}, () => ({count: 0, sum: 0})))
   const first = stamp(start), last = stamp(end)
@@ -54,11 +54,12 @@ export function seriesFor(report, [start, end]) {
   for (let t = Math.floor(first / HOUR) * HOUR; t < cutoff; t += HOUR) {
     const label = format(t), hour = new Date(t).getUTCHours()
     if (missing.has(label.slice(0, 10))) {
-      hourly.push({label: label.slice(5, 16), pv: null})
+      hourly.push({label: label.slice(5, 16), pv: null, ips: null})
       continue
     }
-    const pv = hours.get(label.slice(0, 10) + '-' + hour) ?? 0
-    hourly.push({label: label.slice(5, 16), pv})
+    const row = hours.get(label.slice(0, 10) + '-' + hour)
+    const pv = row?.pv ?? 0
+    hourly.push({label: label.slice(5, 16), pv, ips: row ? row.ips ?? null : 0})
     // 热力图只平均完整小时，保留无访问的小时与未覆盖时段的区别。
     if (t < first || t + HOUR > cutoff) continue
     const cell = heat[(new Date(t).getUTCDay() + 6) % 7][hour]
@@ -67,7 +68,11 @@ export function seriesFor(report, [start, end]) {
   }
   // 按查询覆盖的自然日判断，不能用有访问记录的天数判断。
   const singleDayIps = daily.length === 1 ? daily[0].ips : null
-  return {daily, hourly, singleDayIps, heat: heat.map(row => row.map(c => c.count ? c.sum / c.count : null))}
+  // 仅对有去重结果的日期求日均值，保留零访问日和今天的整点快照。
+  const counts = daily.map(row => row.ips).filter(value => value != null)
+  const averageIps = counts.length ? counts.reduce((sum, n) => sum + n, 0) / counts.length : null
+  const peakIps = counts.length ? Math.max(...counts) : null
+  return {daily, hourly, singleDayIps, averageIps, peakIps, ipDays: counts.length, heat: heat.map(row => row.map(c => c.count ? c.sum / c.count : null))}
 }
 
 export function growth(current, previous) {

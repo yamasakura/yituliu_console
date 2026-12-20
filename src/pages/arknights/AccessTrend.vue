@@ -25,7 +25,9 @@ function draw() {
     ])} : undefined
   })
   const lines = [line('浏览量', 'pv', '#0052d9')]
-  if (daily && rows.some(row => row.ips != null)) lines.push(line('独立 IP', 'ips', '#009b87'))
+  if (rows.some(row => row.ips != null)) {
+    lines.push(line(daily ? '每日独立 IP' : '每小时独立 IP', 'ips', '#009b87'))
+  }
   chart.setOption({
     animationDuration: 250,
     grid: {left: 10, top: 44, right: 18, bottom: 12, containLabel: true},
@@ -60,6 +62,7 @@ onBeforeUnmount(() => {
     </n-radio-group>
   </div>
   <div ref="element" style="height: 288px"></div>
+  <p v-if="mode === 'hour'">同一 IP 在每小时内只计一次，跨小时访问会分别计入各小时。</p>
   <div class="heading">
     <h3>每周访问热力图</h3>
     <span class="legend">低 <i v-for="n in 5" :key="n" :style="{background:color((n - 1) * peak / 4)}"></i> 高</span>
