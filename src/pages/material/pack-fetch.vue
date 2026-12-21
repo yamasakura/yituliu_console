@@ -1,18 +1,22 @@
 <script setup>
 import packAPI from "/src/api/arknights/pack.js";
-import {ref} from "vue";
+import {computed, ref} from "vue";
 import {dateFormat} from "/src/utils/dateUtil.js";
+import {generateNumericId} from "/src/utils/generateId.js";
 import {cMessage} from "/src/custom/message.js";
 import ItemImage from "/src/components/sprite/ItemImage.vue";
 import itemInfo from '/src/static/item_info.json';
 import customItemInfo from '/src/static/custom_item_info.json';
 // naive-ui 组件（手动导入，项目未配置自动导入）
-import {NButton, NCard, NIcon, NInput, NInputNumber, NSelect, NTag} from 'naive-ui'
+import {
+  NAlert, NButton, NCard, NDatePicker, NIcon, NInput, NInputNumber,
+  NPopconfirm, NSelect, NTag
+} from 'naive-ui'
 // naive-ui 配套图标（@vicons/ionicons5）
 import {
   AddOutline, ChevronDownOutline, ChevronUpOutline, CloseOutline,
   CloudDownloadOutline, CodeSlashOutline, CubeOutline, SaveOutline,
-  SearchOutline, TicketOutline, TrashOutline
+  SearchOutline, TicketOutline, TimeOutline, TrashOutline
 } from '@vicons/ionicons5'
 
 /** 活动公告URL输入 */
@@ -27,6 +31,76 @@ const manualMode = ref(false)
 const manualHtml = ref('')
 /** 去标签后的纯文本（调试用） */
 const debugPlainText = ref('')
+/** 顶部统一设置的售卖开始/结束时间（时间戳 ms） */
+const unifiedStart = ref(null)
+const unifiedEnd = ref(null)
+
+/** 北京时间相对 UTC 的偏移（ms） */
+const BEIJING_OFFSET_MS = 8 * 3600 * 1000
+
+/**
+ * 时间戳 → NDatePicker 可显示的值
+ * NDatePicker 按浏览器本地时区展示，这里统一校正为北京时间，避免非 UTC+8 浏览器出现偏移
+ */
+function toPickerTs(ts) {
+  if (ts == null) return null
+  return ts + BEIJING_OFFSET_MS + new Date().getTimezoneOffset() * 60000
+}
+
+/** NDatePicker 返回值 → 实际时间戳（toPickerTs 的逆运算） */
+function fromPickerTs(ts) {
+  if (ts == null) return null
+  return ts - BEIJING_OFFSET_MS - new Date().getTimezoneOffset() * 60000
+}
+
+/** 按北京时间将时间戳格式化为 yyyy-MM-dd HH:mm */
+function formatDateTime(ts) {
+  if (!ts) return ''
+  const d = new Date(ts + BEIJING_OFFSET_MS)
+  const local = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes())
+  return dateFormat(local, 'yyyy-MM-dd HH:mm')
+}
+
+/** 更新顶部统一开始时间 */
+function setUnifiedStart(val) {
+  unifiedStart.value = fromPickerTs(val)
+}
+
+/** 更新顶部统一结束时间 */
+function setUnifiedEnd(val) {
+  unifiedEnd.value = fromPickerTs(val)
+}
+
+/** 统一时间校验提示 */
+const unifiedDateError = computed(() => {
+  if (!unifiedStart.value || !unifiedEnd.value) return '请先选择统一的售卖开始时间和结束时间'
+  if (unifiedEnd.value <= unifiedStart.value) return '统一的售卖结束时间必须晚于开始时间'
+  return ''
+})
+
+/** 单个礼包时间校验提示 */
+function packDateError(pack) {
+  if (!pack.start || !pack.end) return '请补全售卖开始时间和结束时间'
+  if (pack.end <= pack.start) return '售卖结束时间必须晚于开始时间'
+  return ''
+}
+
+/**
+ * 将顶部统一时间强制应用到全部礼包
+ * 注意：会覆盖每个礼包原有的独立售卖时间
+ */
+function applyUnifiedDate() {
+  if (unifiedDateError.value) {
+    cMessage(unifiedDateError.value, 'error')
+    return
+  }
+  const count = packDataList.value.length
+  for (const pack of packDataList.value) {
+    pack.start = unifiedStart.value
+    pack.end = unifiedEnd.value
+  }
+  cMessage(`已将全部 ${count} 个礼包的售卖时间强制统一为 ${formatDateTime(unifiedStart.value)} ~ ${formatDateTime(unifiedEnd.value)}，如需差异请在下方逐个修改`, 'warn', 5000)
+}
 
 /** 礼包类型选项 */
 const packTypeTable = [
@@ -75,9 +149,16 @@ function getItemIdByName(itemName) {
 /** 可用的CORS代理列表，按优先级尝试 */
 const CORS_PROXIES = [
   (url) => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-  (url) => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  (url) => `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
   (url) => `https://cors-anywhere.herokuapp.com/${url}`,
 ]
+
+/** 判断代理返回内容是否像公告页面（过滤限流页/错误文本等 200 非 HTML 响应） */
+function isNoticeHtml(text) {
+  return typeof text === 'string'
+      && text.length > 200
+      && /(<html[\s>]|<body[\s>]|组合包|公告)/i.test(text)
+}
 
 /**
  * 通过代理获取公告页HTML（多代理回退）
@@ -85,21 +166,37 @@ const CORS_PROXIES = [
 async function fetchHtml(url) {
   let lastError
   for (const proxyFn of CORS_PROXIES) {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 15000)
     try {
       const proxyUrl = proxyFn(url)
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 15000)
       const res = await fetch(proxyUrl, { signal: controller.signal })
-      clearTimeout(timeout)
-      if (res.ok) {
-        const text = await res.text()
-        if (text && text.length > 200) return text
+      if (!res.ok) {
+        lastError = new Error(`代理响应异常（HTTP ${res.status}）`)
+        continue
       }
+      const text = await res.text()
+      if (isNoticeHtml(text)) return text
+      lastError = new Error('代理返回内容不是公告页面')
     } catch (e) {
       lastError = e
+    } finally {
+      clearTimeout(timeout)
     }
   }
   throw new Error(lastError?.message || '所有代理均不可用，请稍后重试')
+}
+
+/**
+ * 识别礼包标题行：仅由 [名称]/【名称】 及可选的（限购N次）后缀组成
+ * 例: "[魔法护卫组合包]"、"【魔法护卫组合包】"、"[新年寻访组合包·中坚]（限购两次）"
+ * 返回清洗后的礼包名称，非标题行返回 null
+ */
+function parsePackTitle(line) {
+  const match = line.match(/^[\[【]([^\[\]【】]+)[\]】]\s*(?:[（(]限购[^）)]*[）)])?\s*$/)
+  if (!match) return null
+  const name = match[1].replace(/[（(]限购[^）)]*[）)]/g, '').trim()
+  return name || null
 }
 
 /**
@@ -107,6 +204,7 @@ async function fetchHtml(url) {
  */
 function parsePacksFromHtml(html) {
   const section = extractPackSection(html)
+  const publishInfo = extractPublishInfo(html)
 
   // 去标签得到纯文本（块级标签插入换行保留结构）
   const normalized = section
@@ -122,6 +220,11 @@ function parsePacksFromHtml(html) {
     .replace(/&nbsp;/g, ' ')
     .replace(/&gt;/g, '>')
     .replace(/&lt;/g, '<')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&times;/g, '×')
+    .replace(/&ldquo;/g, '“')
+    .replace(/&rdquo;/g, '”')
     .replace(/&amp;/g, '&')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n[ \t]+/g, '\n')
@@ -132,48 +235,55 @@ function parsePacksFromHtml(html) {
 
   const lines = normalized.split('\n').map(l => l.trim()).filter(Boolean)
   const packs = []
-  
+
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-
-    // 步骤1: 找到礼包名称行。礼包名称以 [中文名称] 格式出现在独立一行
-    // 格式示例: [魔法护卫组合包]
-    if (!line.startsWith('[') || !/[\u4e00-\u9fa5]/.test(line)) continue
-
-    // 去掉首尾的 [ 和 ] ，只保留中间的名称文本，同时去除（限购N次）后缀
-    const name = line.replace(/^\[/, '').replace(/\]$/, '').trim()
-      .replace(/（限购[^）]*）/, '').replace(/\(限购[^)]*\)/, '').trim()
+    const name = parsePackTitle(lines[i])
     if (!name) continue
 
     // 步骤2: 从当前行向后查找，找到"组合包内容：xxx"和"售卖时间"行
     let contentLine = ''
+    let collectingContent = false
     let packStart = null
     let packEnd = null
-    const now = new Date()
-    const year = now.getFullYear()
 
     for (let j = i + 1; j < lines.length; j++) {
       const cur = lines[j]
-      // 如果遇到下一个 [中文名称] 行，说明进入了下一个礼包
-      if (cur.startsWith('[') && /[\u4e00-\u9fa5]/.test(cur)) break
+      // 如果遇到下一个礼包标题行，说明进入了下一个礼包
+      if (parsePackTitle(cur)) break
 
-      // 提取 "售卖时间： MM月DD日 HH:mm - MM月DD日 HH:mm"
+      // 提取 "售卖时间： MM月DD日 HH:mm - MM月DD日 HH:mm"（允许带年份）
       if (!packStart && cur.includes('售卖时间')) {
         const timeStr = cur.split(/[：:]/).slice(1).join(':').trim()
-        const timeMatch = timeStr.match(/(\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2})\s*-\s*(\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2})/)
-        if (timeMatch) {
-          packStart = parsePackTime(timeMatch[1], year)
-          packEnd = parsePackTime(timeMatch[2], year)
+        const range = parseSaleTimeRange(timeStr, publishInfo)
+        if (range.start) {
+          packStart = range.start
+          packEnd = range.end
         }
       }
 
-      // 提取 "组合包内容：xxx"
+      // 多行"组合包内容"：冒号后为空时继续收集后续行，遇到新的字段/说明行停止
+      if (collectingContent) {
+        if (/[：:]/.test(cur) || /^[◆※]/.test(cur) || /^(注意|说明|备注)/.test(cur)) {
+          collectingContent = false
+        } else {
+          contentLine += cur
+          continue
+        }
+      }
+
+      // 提取 "组合包内容：xxx"（支持内容换行）
       if (!contentLine && cur.includes('组合包内容')) {
-        contentLine = cur.split(/[：:]/).slice(1).join(':').trim()
+        const val = cur.split(/[：:]/).slice(1).join(':').trim()
+        if (val) {
+          contentLine = val
+        } else {
+          collectingContent = true
+        }
       }
     }
 
-    if (!contentLine) continue
+    // 没有物品内容但有售卖时间的礼包（如定制类礼包）也保留，物品留空由人工补充
+    if (!contentLine && !packStart) continue
 
     // 去除 **粗体** 标记
     const cleanContent = contentLine.replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -183,17 +293,17 @@ function parsePacksFromHtml(html) {
     const body = normalizeItemBody(cleanContent)
     console.log('[parsePacksFromHtml] 匹配到礼包:', name, '→', body)
 
-    // 步骤4: 按顿号/逗号分割物品列表，逐个提取 物品名*数量
+    // 步骤4: 按顿号/逗号分割物品列表，逐个提取 物品名*数量（兼容 × / ＊）
     // 示例: "合成玉*400、头像*1、至纯源石*10" → [{name: 合成玉, count: 400}, ...]
-    const parts = body.split(/[、，,]/g)
+    const parts = body ? body.split(/[、，,]/g) : []
     const items = []
     for (const part of parts) {
-      const m = part.match(/(.+?)\*(\d+)/)
+      const m = part.match(/(.+?)\s*[*×＊]\s*(\d+)/)
       if (m) {
         items.push({ name: m[1].trim(), count: parseInt(m[2]) })
       }
     }
-    if (items.length > 0) packs.push({ name, items, start: packStart, end: packEnd })
+    if (items.length > 0 || packStart) packs.push({ name, items, start: packStart, end: packEnd })
   }
 
   return packs
@@ -231,7 +341,7 @@ function convertPackToForm(pack, index, baseId, defaultStart, defaultEnd) {
     displayName: pack.name,
     price: 0,
     saleType: 'activity',
-    tags: [],
+    tags: '',
     imageLink: '',
     gachaTicket: 0,
     tenGachaTicket: 0,
@@ -274,6 +384,11 @@ async function handleFetch() {
     cMessage('请输入活动公告URL', 'error')
     return
   }
+  // 新一次爬取先清空上一次结果，避免失败时残留旧数据被误提交
+  packDataList.value = []
+  unifiedStart.value = null
+  unifiedEnd.value = null
+  debugPlainText.value = ''
   loading.value = true
   try {
     const html = await fetchHtml(activityUrl.value.trim())
@@ -303,40 +418,101 @@ function parseFromManualHtml() {
 
 /**
  * 从HTML中提取"组合包限时上架"区域（通常为页面最后一个section）
+ * 同时剥离 script/style，避免把 Next.js 内嵌整篇公告 JSON 混入纯文本与时间提取
  */
 function extractPackSection(html) {
   // 匹配 "组合包限时上架" 到页面结尾
   const sectionMatch = html.match(/组合包限时上架[\s\S]*/)
-  return sectionMatch ? sectionMatch[0] : html
+  const section = sectionMatch ? sectionMatch[0] : html
+  return section
+      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+}
+
+/** 按北京时间（UTC+8）取时间戳对应的年份 */
+function beijingYear(ts) {
+  return new Date(ts + 8 * 3600 * 1000).getUTCFullYear()
 }
 
 /**
- * 将 "MM月DD日 HH:mm" 格式的时间转为 UTC 时间戳(ms)
- * @param {string} timeStr 例: "07月10日 12:00"
- * @param {number} year 年份
- * @returns {number}
+ * 从公告HTML中提取发布时间（页面内嵌的 displayTime 秒级时间戳）
+ * 用于推断未写年份的日期，提取失败时退回当前时间
  */
-function parsePackTime(timeStr, year) {
-  const match = timeStr.match(/(\d{1,2})月(\d{1,2})日\s+(\d{1,2}):(\d{2})/)
-  if (!match) return Date.now() + 21 * 86400 * 1000
-  const [, month, day, hour, minute] = match.map(Number)
+function extractPublishInfo(html) {
+  const match = html.match(/displayTime\\?":\s*(\d{10})/)
+  if (match) {
+    const timestamp = Number(match[1]) * 1000
+    return { year: beijingYear(timestamp), timestamp }
+  }
+  const now = Date.now()
+  return { year: beijingYear(now), timestamp: now }
+}
+
+/**
+ * 将 "MM月DD日 HH:mm" 或 "YYYY年MM月DD日 HH:mm" 转为 UTC 时间戳(ms)（按北京时间 UTC+8 解析）
+ * @param {string} timeStr 例: "07月10日 12:00" / "2027年01月01日 00:00"
+ * @param {number} fallbackYear 未写年份时使用的年份
+ * @returns {number|null}
+ */
+function parsePackTime(timeStr, fallbackYear) {
+  const match = timeStr.match(/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日\s+(\d{1,2}):(\d{2})/)
+  if (!match) return null
+  const year = match[1] ? Number(match[1]) : fallbackYear
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
   return Date.UTC(year, month - 1, day, hour - 8, minute)
+}
+
+/**
+ * 解析售卖时间段 "开始 - 结束"（支持带年份/不带年份混写）
+ * - 开始时间未写年份：以公告发布年份为基准，若已明显早于发布时间则顺延一年
+ * - 结束时间未写年份：以开始时间所在年份为基准，若早于开始时间则顺延一年
+ * @returns {{start: number|null, end: number|null}}
+ */
+function parseSaleTimeRange(timeStr, publishInfo) {
+  const rangeMatch = timeStr.match(/((?:\d{4}年)?\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2})\s*[-~至]\s*((?:\d{4}年)?\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2})/)
+  if (!rangeMatch) return {start: null, end: null}
+  const startRaw = rangeMatch[1]
+  const endRaw = rangeMatch[2]
+
+  let startYear = publishInfo.year
+  let start = parsePackTime(startRaw, startYear)
+  if (start == null) return {start: null, end: null}
+  // 未写年份且换算后已早于公告发布时间 1 天以上，视为跨年
+  if (!/^\d{4}年/.test(startRaw) && start < publishInfo.timestamp - 24 * 3600 * 1000) {
+    startYear += 1
+    start = parsePackTime(startRaw, startYear)
+  }
+
+  let endYear = beijingYear(start)
+  let end = parsePackTime(endRaw, endYear)
+  if (end != null && !/^\d{4}年/.test(endRaw) && end < start) {
+    endYear += 1
+    end = parsePackTime(endRaw, endYear)
+  }
+  return {start, end}
 }
 
 /**
  * 从组合包区域内提取活动时间（全局兜底）
  * 格式: 活动时间： MM月DD日 HH:mm - MM月DD日 HH:mm
  */
-function extractActivityTime(sectionHtml) {
+function extractActivityTime(sectionHtml, publishInfo) {
   const text = sectionHtml.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')
-  const match = text.match(/活动时间[：:]\s*(\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2})\s*-\s*(\d{1,2}月\d{1,2}日\s+\d{1,2}:\d{2})/)
-  if (!match) return null
-  const now = new Date()
-  const year = now.getFullYear()
-  return {
-    start: parsePackTime(match[1], year),
-    end: parsePackTime(match[2], year)
-  }
+  const index = text.search(/活动时间[：:]/)
+  if (index < 0) return null
+  const tail = text.slice(index).replace(/^活动时间[：:]\s*/, '')
+  const range = parseSaleTimeRange(tail, publishInfo)
+  if (!range.start || !range.end || range.end <= range.start) return null
+  return {start: range.start, end: range.end}
+}
+
+/** 北京时间当天 00:00 对应的时间戳（ms） */
+function startOfBeijingToday() {
+  const beijingNow = new Date(Date.now() + BEIJING_OFFSET_MS)
+  return Date.UTC(beijingNow.getUTCFullYear(), beijingNow.getUTCMonth(), beijingNow.getUTCDate()) - BEIJING_OFFSET_MS
 }
 
 /**
@@ -344,28 +520,40 @@ function extractActivityTime(sectionHtml) {
  */
 function parsePackData(html) {
   const section = extractPackSection(html)
+  const publishInfo = extractPublishInfo(html)
   const packs = parsePacksFromHtml(html)
   if (packs.length === 0) {
+    // 清空旧结果，避免用户误提交上一次解析的数据
+    packDataList.value = []
+    unifiedStart.value = null
+    unifiedEnd.value = null
     cMessage('未匹配到礼包，请确认HTML内容是否正确', 'error')
     return
   }
 
-  // 尝试从组合包区域内提取活动时间
-  let activityTime = extractActivityTime(section)
+  // 尝试从组合包区域内提取活动时间（仅作为缺少售卖时间的礼包兜底）
+  let activityTime = extractActivityTime(section, publishInfo)
   if (activityTime) {
     console.log('[parsePackData] 解析到活动时间:', new Date(activityTime.start), '~', new Date(activityTime.end))
   } else {
     console.warn('[parsePackData] 未匹配到活动时间，使用默认值')
-    const now = new Date()
+    const start = startOfBeijingToday()
     activityTime = {
-      start: new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - 8 * 3600 * 1000,
-      end: Date.now() + 21 * 86400 * 1000
+      start,
+      end: start + 21 * 86400 * 1000
     }
   }
 
   const { start: startTimestamp, end: endTimestamp } = activityTime
-  const baseId = parseInt(startTimestamp.toString().slice(0, 10) + '01', 10)
+  // 使用与后端风格一致的 16 位数字 ID，同一毫秒内也不会重复
+  const baseId = generateNumericId()
   packDataList.value = packs.map((pack, index) => convertPackToForm(pack, index, baseId, startTimestamp, endTimestamp))
+
+  // 顶部统一时间默认取全部礼包的最早开始/最晚结束，避免使用与礼包无关的活动时间
+  const starts = packDataList.value.map(p => p.start).filter(ts => ts > 0)
+  const ends = packDataList.value.map(p => p.end).filter(ts => ts > 0)
+  unifiedStart.value = starts.length ? Math.min(...starts) : startTimestamp
+  unifiedEnd.value = ends.length ? Math.max(...ends) : endTimestamp
   cMessage(`成功解析 ${packs.length} 个礼包`)
 }
 
@@ -388,15 +576,65 @@ function removePackContentItem(pack, index) {
 }
 
 /**
+ * 修改礼包名称：若显示名称尚未被单独修改（与礼包名称一致），则联动同步
+ */
+function updateOfficialName(pack, val) {
+  if (pack.displayName === pack.officialName) {
+    pack.displayName = val
+  }
+  pack.officialName = val
+}
+
+/**
  * 提交单个礼包到后端
  */
 async function submitPack(pack) {
+  if (submitting.value.has(pack.id)) return
+  const dateError = packDateError(pack)
+  if (dateError) {
+    cMessage(`「${pack.officialName}」${dateError}`, 'error')
+    return
+  }
+  if (!pack.officialName || !pack.officialName.trim()) {
+    cMessage('礼包名称不能为空', 'error')
+    return
+  }
+  if (!pack.displayName || !pack.displayName.trim()) {
+    cMessage(`「${pack.officialName}」显示名称不能为空`, 'error')
+    return
+  }
+  if (pack.price == null || !(pack.price > 0)) {
+    cMessage(`「${pack.officialName}」请填写大于 0 的售卖价格`, 'error')
+    return
+  }
+  if (!pack.imageLink || !pack.imageLink.trim()) {
+    cMessage(`「${pack.officialName}」请填写图片链接`, 'error')
+    return
+  }
+
+  // 组装提交数据：tags 按后端契约转为逗号分隔字符串，过滤空物品并去掉空 itemId
+  const payload = {
+    ...pack,
+    officialName: pack.officialName.trim(),
+    displayName: pack.displayName.trim(),
+    price: Number(pack.price),
+    imageLink: pack.imageLink.trim(),
+    tags: (Array.isArray(pack.tags) ? pack.tags.join(',') : (pack.tags || '')).trim(),
+    packContent: pack.packContent
+        .filter(c => c.itemName && c.itemName.trim())
+        .map(c => ({
+          itemName: c.itemName.trim(),
+          itemId: String(c.itemId || '0'),
+          quantity: Number(c.quantity) || 0
+        }))
+  }
+
   submitting.value.add(pack.id)
   try {
-    await packAPI.updatePack(pack)
-    cMessage(`「${pack.officialName}」保存成功`)
+    await packAPI.updatePack(payload)
+    cMessage(`「${payload.officialName}」保存成功`)
   } catch (e) {
-    cMessage(`「${pack.officialName}」保存失败: ${e.msg || e.message}`, 'error')
+    cMessage(`「${payload.officialName}」保存失败: ${e?.msg || e?.message || '网络异常，请稍后重试'}`, 'error')
   } finally {
     submitting.value.delete(pack.id)
   }
@@ -428,6 +666,61 @@ async function submitPack(pack) {
       </div>
       <div v-if="packDataList.length > 0" class="fetch-result-info">
         共爬取 <strong>{{ packDataList.length }}</strong> 个礼包，请编辑后逐个提交
+      </div>
+
+      <!-- 顶部统一设置售卖时间（强制覆盖全部礼包，慎用） -->
+      <div v-if="packDataList.length > 0" class="unified-date-panel">
+        <n-alert type="warning" title="慎用：统一设置会强制覆盖全部礼包日期" class="unified-date-alert">
+          点击「应用到全部礼包」后，下方所有礼包的售卖开始/结束时间都会被<strong>强制改写为同一组时间</strong>，各礼包原有的独立日期将被覆盖<strong>且无法撤销</strong>。仅在确认所有礼包售卖时间完全一致时使用；个别礼包时间不同，请在下方对应礼包中单独修改。
+        </n-alert>
+        <div class="unified-date-row">
+          <span class="unified-date-label">
+            <n-icon :component="TimeOutline" :size="16" class="mr-1" />
+            统一售卖时间
+          </span>
+          <n-date-picker
+              :value="toPickerTs(unifiedStart)"
+              @update:value="setUnifiedStart"
+              type="datetime"
+              format="yyyy-MM-dd HH:mm"
+              :clearable="false"
+              size="small"
+              class="unified-date-picker"
+              placeholder="统一开始时间"
+          />
+          <span class="unified-date-sep">至</span>
+          <n-date-picker
+              :value="toPickerTs(unifiedEnd)"
+              @update:value="setUnifiedEnd"
+              type="datetime"
+              format="yyyy-MM-dd HH:mm"
+              :clearable="false"
+              size="small"
+              class="unified-date-picker"
+              placeholder="统一结束时间"
+          />
+          <n-popconfirm @positive-click="applyUnifiedDate">
+            <template #trigger>
+              <n-button
+                  type="warning"
+                  secondary
+                  size="small"
+                  :disabled="!!unifiedDateError"
+                  style="border-radius: 4px"
+              >
+                应用到全部礼包
+              </n-button>
+            </template>
+            <div class="unified-confirm-text">
+              <div><strong>确认强制统一全部礼包的售卖时间？</strong></div>
+              <div class="mt-1">将把全部 <strong>{{ packDataList.length }}</strong> 个礼包的售卖时间强制改为：</div>
+              <div class="mt-1"><strong>{{ formatDateTime(unifiedStart) }} 至 {{ formatDateTime(unifiedEnd) }}</strong></div>
+              <div class="mt-1">各礼包原有的独立日期会被覆盖且无法撤销，需逐个手动改回。请确认后再继续。</div>
+            </div>
+          </n-popconfirm>
+        </div>
+        <div v-if="unifiedDateError" class="unified-date-error">{{ unifiedDateError }}</div>
+        <div v-else class="unified-date-tip">统一应用后，仍可在下方单个礼包中单独修改该礼包的售卖时间。</div>
       </div>
 
       <!-- 手动粘贴HTML -->
@@ -485,7 +778,12 @@ async function submitPack(pack) {
           <!-- 礼包名称 -->
           <div class="pack-grid-col-12 d-flex align-center form-field-row">
             <div class="form-field-label">礼包名称</div>
-            <n-input v-model:value="pack.officialName" size="small" class="form-field-input"></n-input>
+            <n-input
+                :value="pack.officialName"
+                @update:value="val => updateOfficialName(pack, val)"
+                size="small"
+                class="form-field-input"
+            ></n-input>
           </div>
           <div class="pack-grid-col-12 d-flex align-center form-field-row">
             <div class="form-field-label">显示名称</div>
@@ -508,30 +806,48 @@ async function submitPack(pack) {
             <n-input v-model:value="pack.imageLink" size="small" class="form-field-input"></n-input>
           </div>
 
-          <!-- 时间显示（只读） -->
+          <!-- 售卖时间（每个礼包可单独修改） -->
           <div class="pack-grid-col-12 d-flex align-center form-field-row">
             <div class="form-field-label">售卖开始时间</div>
-            <n-input
-                :value="pack.start ? dateFormat(new Date(pack.start), 'yyyy-MM-dd HH:mm') : ''"
-                readonly
+            <n-date-picker
+                :value="toPickerTs(pack.start)"
+                @update:value="val => pack.start = fromPickerTs(val)"
+                type="datetime"
+                format="yyyy-MM-dd HH:mm"
+                :clearable="false"
                 size="small"
                 class="form-field-input"
-            ></n-input>
+                style="width: 100%"
+                placeholder="选择售卖开始时间"
+            ></n-date-picker>
           </div>
           <div class="pack-grid-col-12 d-flex align-center form-field-row">
             <div class="form-field-label">售卖结束时间</div>
-            <n-input
-                :value="pack.end ? dateFormat(new Date(pack.end), 'yyyy-MM-dd HH:mm') : ''"
-                readonly
+            <n-date-picker
+                :value="toPickerTs(pack.end)"
+                @update:value="val => pack.end = fromPickerTs(val)"
+                type="datetime"
+                format="yyyy-MM-dd HH:mm"
+                :clearable="false"
                 size="small"
                 class="form-field-input"
-            ></n-input>
+                style="width: 100%"
+                placeholder="选择售卖结束时间"
+            ></n-date-picker>
+          </div>
+          <div v-if="packDateError(pack)" class="pack-grid-col-12 pack-time-error">
+            {{ packDateError(pack) }}
           </div>
 
           <!-- 标签 -->
           <div class="pack-grid-col-12 d-flex align-center form-field-row">
             <div class="form-field-label">标签</div>
-            <n-input v-model:value="pack.tags" size="small" class="form-field-input"></n-input>
+            <n-input
+                v-model:value="pack.tags"
+                size="small"
+                placeholder="多个标签用英文逗号分隔，如 activity,lmd"
+                class="form-field-input"
+            ></n-input>
           </div>
           <div class="pack-grid-col-12 d-flex align-center form-field-row">
             <div class="form-field-label">备注</div>
@@ -539,49 +855,51 @@ async function submitPack(pack) {
           </div>
         </div>
 
-        <!-- 抽卡资源区域 -->
-        <n-card size="small" class="pack-section mt-4">
-          <template #header>
+        <!-- 抽卡资源区域（使用普通区块，避免嵌套 n-card 造成样式层级冲突） -->
+        <div class="pack-section mt-4">
+          <div class="pack-section-header">
             <div class="pack-section-title">
               <n-icon :component="TicketOutline" :size="18" class="mr-1"></n-icon>
               抽卡资源
             </div>
-          </template>
-          <div class="pack-grid">
-            <div class="pack-grid-col-3 d-flex align-center">
-              <ItemImage item-id="4003" size="40" class="mr-2"></ItemImage>
-              <span class="text-caption">合成玉</span>
-            </div>
-            <div class="pack-grid-col-3">
-              <n-input-number v-model:value="pack.orundum" size="small" style="width: 100%"></n-input-number>
-            </div>
-            <div class="pack-grid-col-3 d-flex align-center">
-              <ItemImage item-id="4002" size="40" class="mr-2"></ItemImage>
-              <span class="text-caption">至纯源石</span>
-            </div>
-            <div class="pack-grid-col-3">
-              <n-input-number v-model:value="pack.originium" size="small" style="width: 100%"></n-input-number>
-            </div>
-            <div class="pack-grid-col-3 d-flex align-center">
-              <ItemImage item-id="7003" size="40" class="mr-2"></ItemImage>
-              <span class="text-caption">寻访凭证</span>
-            </div>
-            <div class="pack-grid-col-3">
-              <n-input-number v-model:value="pack.gachaTicket" size="small" style="width: 100%"></n-input-number>
-            </div>
-            <div class="pack-grid-col-3 d-flex align-center">
-              <ItemImage item-id="7004" size="40" class="mr-2"></ItemImage>
-              <span class="text-caption">十连寻访凭证</span>
-            </div>
-            <div class="pack-grid-col-3">
-              <n-input-number v-model:value="pack.tenGachaTicket" size="small" style="width: 100%"></n-input-number>
+          </div>
+          <div class="pack-section-body">
+            <div class="pack-grid">
+              <div class="pack-grid-col-3 d-flex align-center">
+                <ItemImage item-id="4003" size="40" class="mr-2"></ItemImage>
+                <span class="text-caption">合成玉</span>
+              </div>
+              <div class="pack-grid-col-3">
+                <n-input-number v-model:value="pack.orundum" size="small" style="width: 100%"></n-input-number>
+              </div>
+              <div class="pack-grid-col-3 d-flex align-center">
+                <ItemImage item-id="4002" size="40" class="mr-2"></ItemImage>
+                <span class="text-caption">至纯源石</span>
+              </div>
+              <div class="pack-grid-col-3">
+                <n-input-number v-model:value="pack.originium" size="small" style="width: 100%"></n-input-number>
+              </div>
+              <div class="pack-grid-col-3 d-flex align-center">
+                <ItemImage item-id="7003" size="40" class="mr-2"></ItemImage>
+                <span class="text-caption">寻访凭证</span>
+              </div>
+              <div class="pack-grid-col-3">
+                <n-input-number v-model:value="pack.gachaTicket" size="small" style="width: 100%"></n-input-number>
+              </div>
+              <div class="pack-grid-col-3 d-flex align-center">
+                <ItemImage item-id="7004" size="40" class="mr-2"></ItemImage>
+                <span class="text-caption">十连寻访凭证</span>
+              </div>
+              <div class="pack-grid-col-3">
+                <n-input-number v-model:value="pack.tenGachaTicket" size="small" style="width: 100%"></n-input-number>
+              </div>
             </div>
           </div>
-        </n-card>
+        </div>
 
         <!-- 其他物品 -->
-        <n-card size="small" class="pack-section mt-4">
-          <template #header>
+        <div class="pack-section mt-4">
+          <div class="pack-section-header">
             <div class="pack-section-title">
               <n-icon :component="CubeOutline" :size="18" class="mr-1"></n-icon>
               其他物品
@@ -593,47 +911,49 @@ async function submitPack(pack) {
                 添加物品
               </n-button>
             </div>
-          </template>
-          <table class="pack-content-table" v-if="pack.packContent.length > 0">
-            <thead>
-              <tr>
-                <th style="width: 60px">图标</th>
-                <th>名称</th>
-                <th>itemId</th>
-                <th style="width: 100px">数量</th>
-                <th style="width: 60px">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(content, idx) in pack.packContent" :key="idx">
-                <td>
-                  <ItemImage v-if="content.itemId" :item-id="content.itemId" size="36"></ItemImage>
-                </td>
-                <td>
-                  <n-input
-                      v-model:value="content.itemName"
-                      @update:value="content.itemId = getItemIdByName(content.itemName)"
-                      size="small"
-                  ></n-input>
-                </td>
-                <td>
-                  <n-input v-model:value="content.itemId" size="small"></n-input>
-                </td>
-                <td>
-                  <n-input-number v-model:value="content.quantity" size="small" style="width: 100%"></n-input-number>
-                </td>
-                <td>
-                  <n-button text circle size="small" type="error" @click="removePackContentItem(pack, idx)">
-                    <template #icon>
-                      <n-icon :component="TrashOutline" />
-                    </template>
-                  </n-button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div v-else class="text-body-2 text-disabled pa-2">暂无物品</div>
-        </n-card>
+          </div>
+          <div class="pack-section-body">
+            <table class="pack-content-table" v-if="pack.packContent.length > 0">
+              <thead>
+                <tr>
+                  <th style="width: 60px">图标</th>
+                  <th>名称</th>
+                  <th>itemId</th>
+                  <th style="width: 100px">数量</th>
+                  <th style="width: 60px">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(content, idx) in pack.packContent" :key="idx">
+                  <td>
+                    <ItemImage v-if="content.itemId" :item-id="content.itemId" size="36"></ItemImage>
+                  </td>
+                  <td>
+                    <n-input
+                        v-model:value="content.itemName"
+                        @update:value="content.itemId = getItemIdByName(content.itemName)"
+                        size="small"
+                    ></n-input>
+                  </td>
+                  <td>
+                    <n-input v-model:value="content.itemId" size="small"></n-input>
+                  </td>
+                  <td>
+                    <n-input-number v-model:value="content.quantity" size="small" style="width: 100%"></n-input-number>
+                  </td>
+                  <td>
+                    <n-button text circle size="small" type="error" @click="removePackContentItem(pack, idx)">
+                      <template #icon>
+                        <n-icon :component="TrashOutline" />
+                      </template>
+                    </n-button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div v-else class="text-body-2 text-disabled pa-2">暂无物品</div>
+          </div>
+        </div>
 
         <!-- 提交按钮 -->
         <div class="pack-submit-bar">
@@ -705,6 +1025,66 @@ async function submitPack(pack) {
   color: rgb(var(--v-theme-on-surface-variant));
 }
 
+/* 顶部统一设置售卖时间 */
+.unified-date-panel {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid rgb(var(--v-theme-warning));
+  border-radius: 6px;
+  background: rgba(227, 115, 24, 0.04);
+}
+
+.unified-date-alert {
+  margin-bottom: 12px;
+}
+
+.unified-date-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 8px;
+}
+
+.unified-date-label {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--v-theme-on-surface-variant));
+  white-space: nowrap;
+  margin-right: 4px;
+}
+
+.unified-date-picker {
+  width: 190px;
+}
+
+.unified-date-sep {
+  font-size: 13px;
+  color: rgb(var(--v-theme-on-surface-variant));
+}
+
+.unified-date-error {
+  margin-top: 8px;
+  padding-left: 8px;
+  font-size: 12px;
+  color: rgb(var(--v-theme-error));
+}
+
+.unified-date-tip {
+  margin-top: 8px;
+  padding-left: 8px;
+  font-size: 12px;
+  color: rgb(var(--v-theme-on-surface-variant));
+}
+
+.unified-confirm-text {
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 260px;
+}
+
 .pack-form-list {
   margin-bottom: 24px;
 }
@@ -758,6 +1138,14 @@ async function submitPack(pack) {
 
 .form-field-input {
   flex: 1;
+  min-width: 0;
+}
+
+.pack-time-error {
+  padding-left: 112px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgb(var(--v-theme-error));
 }
 
 .pack-edit-body {
@@ -765,11 +1153,21 @@ async function submitPack(pack) {
 }
 
 .pack-section {
+  border: 1px solid rgb(var(--v-theme-border));
   border-radius: 8px;
+  background: rgb(var(--v-theme-surface));
+  padding: 12px 16px;
+
+  .pack-section-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+  }
 
   .pack-section-title {
     display: flex;
     align-items: center;
+    width: 100%;
     font-size: 14px;
     font-weight: 600;
   }

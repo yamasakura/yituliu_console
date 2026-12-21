@@ -1,6 +1,6 @@
 <script setup>
 
-import {onMounted, ref} from "vue";
+import {onBeforeUnmount, onMounted, ref} from "vue";
 import {debounce} from "/src/utils/debounce.js";
 
 
@@ -52,8 +52,14 @@ function calculatedSize() {
 
 calculatedSize()
 
+const handleResize = debounce(calculatedSize)
+
 onMounted(() => {
-  window.addEventListener('resize', debounce(calculatedSize));
+  window.addEventListener('resize', handleResize);
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize);
 })
 
 

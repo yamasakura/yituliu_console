@@ -47,22 +47,10 @@ function deleteItem(itemId) {
   })
 }
 
-function editItem(item){
-
-}
-
 
 onMounted(() => {
   getItemList()
 })
-
-const headers = [
-  {title: '材料id', align: 'start', sortable: false, key: 'id'},
-  {title: '材料名称', align: 'start', sortable: false, key: 'name'},
-  {title: '材料价值', align: 'start', sortable: true, key: 'value'},
-  {title: '操作', align: 'start', sortable: false, key: 'actions'}
-]
-
 </script>
 <template>
 
@@ -100,7 +88,7 @@ const headers = [
         </th>
         <th>
           <div class="flex flex-wrap">
-            <ItemImage v-for="c in  newItem.combination" :item-id="c">
+            <ItemImage v-for="c in newItem.combination" :key="c" :item-id="c">
 
             </ItemImage>
           </div>
@@ -145,7 +133,7 @@ const headers = [
           ></n-input-number>
         </td>
         <td>
-          <ItemImage v-for="c in  item.combination" :item-id="c">
+          <ItemImage v-for="(c, cIndex) in item.combination" :key="c || cIndex" :item-id="c">
 
           </ItemImage>
         </td>
@@ -164,7 +152,6 @@ const headers = [
           ></n-input>
         </td>
         <td>
-          <n-button type="primary" size="small" @click="editItem(item)" class="m-2">编辑</n-button>
           <n-button type="primary" size="small" @click="saveOrUpdateItem(item)" class="m-2">更新</n-button>
           <n-button type="error" size="small" @click="deleteItem(item.itemId)" class="m-2">删除</n-button>
         </td>

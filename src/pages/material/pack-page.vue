@@ -1,7 +1,7 @@
 <script setup>
 import packAPI from "/src/api/arknights/pack.js";
 import '/src/assets/css/pack.scss'
-import {h, onMounted, ref, watch} from "vue";
+import {h, onMounted, ref} from "vue";
 import {dateFormat} from "/src/utils/dateUtil.js";
 import {cMessage} from "/src/custom/message.js";
 import {useRouter} from "vue-router";
@@ -30,10 +30,9 @@ import CUSTOM_ITEM_INFO from "/src/static/custom_item_info.json";
 
 import itemInfo from '/src/static/item_info.json'
 import deepClone from "/src/utils/deepClone.js";
-import {generateId} from "/src/utils/generateId.js";
+import {generateId, generateNumericId} from "/src/utils/generateId.js";
 import {compressImage, getDataUrl} from "../../utils/fileConversion.js";
 import imageAPI from "../../api/image.js";
-import {createMessage} from "../../utils/message.js";
 import {arrayToString, stringToArray} from "../../utils/stringUtils.js";
 
 const router = useRouter();
@@ -85,11 +84,11 @@ const headers = [
   {title: '官方名称', key: 'officialName'},
   {title: '价格', key: 'price', sorter: 'default'},
   {title: '类型', key: 'saleType', sorter: 'default'},
-  {title: '下架时间', key: 'end', sorter: 'default', render: (row) => dateFormat(row.end)},
+  {title: '下架时间', key: 'end', sorter: 'default', render: (row) => row.end ? dateFormat(row.end) : '-'},
   {
     title: '礼包图片',
     key: 'image',
-    render: (row) => h('img', {src: getImageLink(row.imageLink), alt: '', style: 'height: 80px'})
+    render: (row) => h('img', {src: row.imageLink ? getImageLink(row.imageLink) : '', alt: '', style: 'height: 80px'})
   },
   {title: '描述', key: 'note', sorter: 'default'},
   {title: '标签', key: 'tags'},
@@ -118,13 +117,14 @@ let packMap = ref(new Map())
 function getPackList() {
   packAPI.getPackList().then(response => {
     packList.value = response.data
+    packMap.value = new Map()
 
     for (const item of response.data) {
       packMap.value.set(item.id, item)
     }
     // console.log(packMap.value)
     filterPack()
-  })
+  }).catch(() => {})
 }
 
 let selectedPackType = ref(['activity'])
@@ -160,7 +160,7 @@ function deletePackInfoById(id) {
 
 
 let packTemplate = {
-  id: '114514',
+  id: '',
   officialName: "新人适应补给包",
   displayName: "新人适应补给包",
   price: 6,
@@ -178,7 +178,7 @@ let packTemplate = {
 }
 
 const editPackDialog = ref(false)
-const editPackId = ref(114)
+const editPackId = ref('')
 let packInfoForm = ref(deepClone(packTemplate))
 
 /**
@@ -193,30 +193,38 @@ function editPack(pack) {
   //     action: '更新'
   //   }
   // })
+  if (!pack) return
   editPackDialog.value = true
 
   editPackId.value = pack.id
-  // console.log(packInfoTemplate.value)
   packInfoForm.value = deepClone(pack)
-  const packContent = pack.packContent;
-  packInfoForm.value.packContent = []
-  packInfoForm.value.tags = stringToArray(pack.tags)
+  const rawTags = Array.isArray(pack.tags) ? pack.tags.join(',') : pack.tags
+  packInfoForm.value.tags = stringToArray(rawTags)
+  // 从克隆后的表单对象取 packContent 并生成前端 key，避免直接修改列表原始数据
+  packInfoForm.value.packContent = (packInfoForm.value.packContent || []).map(item => ({
+    ...item,
+    index: generateId()
+  }))
 
-  if(packContent){
-    for (const item of packContent) {
-      item.index = generateId()
-      packInfoForm.value.packContent.push(item)
-    }
-
-  }
-
-  imageDataUrl.value = `https://cos.yituliu.cn/${pack.imageLink}`;
-
+  imageFile.value = ''
+  uploadImageAction.value = false
+  imageDataUrl.value = pack.imageLink ? `https://cos.yituliu.cn/${pack.imageLink}` : ''
 }
 
 function createPack() {
-  editPack(displayPackList.value[0])
-  editPackId.value = '114'
+  editPackDialog.value = true
+  editPackId.value = generateNumericId()
+  packInfoForm.value = deepClone(packTemplate)
+  packInfoForm.value.id = editPackId.value
+  packInfoForm.value.officialName = '新礼包'
+  packInfoForm.value.displayName = '新礼包'
+  packInfoForm.value.tags = []
+  packInfoForm.value.packContent = []
+  imageDataUrl.value = ''
+  imageFile.value = ''
+  uploadImageAction.value = false
+  const htmlInputElement = document.getElementById('fileInput')
+  if (htmlInputElement) htmlInputElement.value = ''
 }
 
 const deletePack = ref({})
@@ -280,7 +288,7 @@ let uploadImageAction = ref(false)
  */
 function fileToDataUrl() {
   const htmlInputElement = document.getElementById("fileInput");
-  if (htmlInputElement.files) {
+  if (htmlInputElement.files && htmlInputElement.files.length > 0) {
     const file = htmlInputElement.files[0]
     compressImage(file).then(compressedFile => {
       imageFile.value = compressedFile
@@ -316,40 +324,52 @@ function checkInput() {
 }
 
 
-function uploadPackInfo(newFlag) {
-  //如果有上传图片的动作，则先进行图片上传操作
-  if (uploadImageAction.value) {
-    if (!imageFile.value) {
-      return
+/** 保存中状态（防止重复提交） */
+const saving = ref(false)
+
+/**
+ * 保存/另存礼包
+ * @param newFlag true=另存为新礼包（生成新 ID），false=更新当前礼包
+ */
+async function uploadPackInfo(newFlag) {
+  if (saving.value) return
+  if (!packInfoForm.value.officialName || !packInfoForm.value.officialName.trim()) {
+    cMessage('礼包名称不能为空', 'error')
+    return
+  }
+  saving.value = true
+  try {
+    // 如果有上传图片的动作，先等待图片上传完成再保存礼包
+    if (uploadImageAction.value) {
+      if (!imageFile.value) {
+        cMessage('请选择要上传的图片', 'error')
+        return
+      }
+      const formData = new FormData()
+      formData.append('file', imageFile.value)
+      formData.append('imageName', packInfoForm.value.officialName)
+      await imageAPI.uploadImage(formData)
+      uploadImageAction.value = false
     }
-    //创建一个表单
-    let formData = new FormData();
-    //文件和文件名写入表单
-    formData.append('file', imageFile.value);
-    formData.append('imageName', packInfoForm.value.officialName);
-    //等待文件上传执行成功
-    imageAPI.uploadImage(formData)
-    //将上传图片动作标记设为未读取
-    uploadImageAction.value = false
-  }
 
-  packInfoForm.value.id = editPackId.value
-  if(newFlag){
-    packInfoForm.value.id = 114
-  }
-  packInfoForm.value.displayName = packInfoForm.value.officialName
-  checkInput()
-  packAPI.updatePack(packInfoForm.value).then(response => {
+    checkInput()
+    // 组装提交数据，不直接修改表单：tags 按后端契约转为逗号分隔字符串
+    const payload = deepClone(packInfoForm.value)
+    payload.id = newFlag ? generateNumericId() : editPackId.value
+    payload.displayName = payload.officialName
+    payload.tags = arrayToString(Array.isArray(payload.tags) ? payload.tags : stringToArray(payload.tags))
+    payload.packContent = (payload.packContent || []).map(({index, ...rest}) => rest)
+
+    await packAPI.updatePack(payload)
+    cMessage(newFlag ? '新礼包保存成功' : '上传成功')
+    editPackDialog.value = false
     getPackList()
-    createMessage({type: "success", text: "上传成功", duration: 4000})
-  })
+  } catch (e) {
+    cMessage(`保存失败: ${e?.msg || e?.message || '网络异常，请稍后重试'}`, 'error')
+  } finally {
+    saving.value = false
+  }
 }
-
-let debugText = ref()
-
-watch(() => packInfoForm, (newVal, oldValue) => {
-  debugText.value = JSON.stringify(packInfoForm.value, null, 2)
-}, {deep: true})
 
 onMounted(() => {
   getPackList()
@@ -394,7 +414,7 @@ onMounted(() => {
       />
     </n-card>
 
-    <n-modal v-model:show="editPackDialog" preset="card" style="width: 800px" :bordered="false" :closable="false">
+    <n-modal v-model:show="editPackDialog" preset="card" class="pack-edit-dialog" style="width: 800px" :bordered="false" :closable="false">
       <table class="pack-edit-from">
         <tbody>
         <tr>
@@ -541,7 +561,7 @@ onMounted(() => {
                 </tr>
                 </thead>
                 <tbody>
-                <tr v-for="item in packInfoForm.packContent">
+                <tr v-for="item in packInfoForm.packContent" :key="item.index">
                   <td>
                     <ItemImage :item-id="item.itemId" size="50" ></ItemImage>
                   </td>
@@ -561,22 +581,19 @@ onMounted(() => {
         </tbody>
       </table>
       <div class="flex justify-center">
-        <n-button type="success" class="m-8" @click="uploadPackInfo(false)">更新礼包信息</n-button>
-        <n-button type="primary" class="m-8" @click="uploadPackInfo(true)">另存为新礼包</n-button>
+        <n-button type="success" class="m-8" :loading="saving" :disabled="saving" @click="uploadPackInfo(false)">更新礼包信息</n-button>
+        <n-button type="primary" class="m-8" :loading="saving" :disabled="saving" @click="uploadPackInfo(true)">另存为新礼包</n-button>
+        <n-button class="m-8" :disabled="saving" @click="editPackDialog=false">取消</n-button>
       </div>
-
-      <pre><code>{{
-          debugText
-        }}</code></pre>
 
     </n-modal>
 
 
     <n-modal v-model:show="itemTableDialog" preset="card" style="width: 800px" :bordered="false" :closable="false">
       <n-list>
-        <n-list-item v-for="group in itemCollect" v-show="group">
+        <n-list-item v-for="(group, groupIndex) in itemCollect" :key="groupIndex" v-show="group">
           <div class="flex flex-wrap">
-            <ItemImage :item-id="item.itemId" v-for="item in group" size="50"
+            <ItemImage :item-id="item.itemId" v-for="(item, itemIndex) in group" :key="item.itemId || itemIndex" size="50"
                        @click="chooseItem(item)"></ItemImage>
           </div>
         </n-list-item>
@@ -599,7 +616,7 @@ onMounted(() => {
             </tr>
             </thead>
             <tbody>
-            <tr v-for="(item,itemId) in CUSTOM_ITEM_INFO">
+            <tr v-for="(item,itemId) in CUSTOM_ITEM_INFO" :key="itemId">
               <ItemImage :item-id="item.itemId" size="50" ></ItemImage>
               <td>
                 {{ item.itemName }}
